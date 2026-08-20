@@ -1,0 +1,6 @@
+{
+  "name": "CityOS",
+  "description": "Intelligent Civic Management & Urban Operations Platform for citizens, city workers, and municipal administrators.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
