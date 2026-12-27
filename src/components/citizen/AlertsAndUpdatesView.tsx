@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { CivicAlert, Report } from '../../types';
+import { Photo } from '../Photo';
 import { SupportedLanguage, translations } from '../../i18n';
 
 interface AlertsAndUpdatesViewProps {
@@ -161,20 +162,20 @@ export const AlertsAndUpdatesView: React.FC<AlertsAndUpdatesViewProps> = ({
                 <h3 className="text-sm font-bold text-slate-900">{report.title}</h3>
 
                 {/* Before vs After Photo comparison if proof exists */}
-                {report.photoUrl && (
+                {report.photoUrl && report.proofOfWorkPhotoUrl && (
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     <div className="rounded-lg overflow-hidden border border-slate-200">
                       <span className="text-[10px] font-bold bg-slate-900 text-white block px-2 py-0.5">
                         1. Reported Issue
                       </span>
-                      <img src={report.photoUrl} alt="Reported" className="w-full h-28 object-cover" />
+                      <Photo src={report.photoUrl} alt="Reported" className="w-full h-28 object-cover" />
                     </div>
                     <div className="rounded-lg overflow-hidden border border-slate-200">
                       <span className="text-[10px] font-bold bg-emerald-700 text-white block px-2 py-0.5">
-                        2. Verified Fix Proof
+                        2. After the repair
                       </span>
-                      <img
-                        src={report.proofOfWorkPhotoUrl || report.photoUrl}
+                      <Photo
+                        src={report.proofOfWorkPhotoUrl}
                         alt="Completed"
                         className="w-full h-28 object-cover"
                       />

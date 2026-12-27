@@ -34,7 +34,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
   const [messages, setMessages] = useState<Message[]>([
     {
       role: 'assistant',
-      text: `Hello! I am CityOS Municipal AI Assistant. How can I help you regarding civic reports, municipal department SLAs, emergency advisories, or city services today?`,
+      text: `Hello! Ask me about reports, a ticket number or how CityOS works.`,
     },
   ]);
   const [input, setInput] = useState<string>('');
@@ -59,7 +59,7 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
         ...newMsgs,
         {
           role: 'assistant',
-          text: 'I am currently operating with simulated municipal knowledge. How can I assist with your civic inquiry?',
+          text: err.message,
         },
       ]);
     } finally {
@@ -69,22 +69,10 @@ export const AIAssistantDrawer: React.FC<AIAssistantDrawerProps> = ({
 
   const sampleQuestions =
     currentRole === 'citizen'
-      ? [
-          'How do I report a broken streetlight in my street?',
-          'What happens after I submit a civic complaint?',
-          'Who is responsible for water supply leaks in Indiranagar?',
-        ]
+      ? ['How do I report a problem?', 'How do I track my report?', 'Open water reports in HSR Layout']
       : currentRole === 'worker'
-      ? [
-          'What safety equipment is required for high-voltage light repair?',
-          'How do I log proof of work photo if camera fails?',
-          'What is the standard SLA for water main bursts?',
-        ]
-      : [
-          'What are the worst affected areas during heavy monsoon rains?',
-          'How does duplicate complaint merging work?',
-          'Which department currently has the highest backlog?',
-        ];
+        ? ['Open critical reports', 'Status of CITY-2026-001245', 'Reports in progress']
+        : ['Open critical reports', 'Garbage reports in Indiranagar', 'What has been fixed?'];
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-slate-950/60 backdrop-blur-xs flex justify-end">

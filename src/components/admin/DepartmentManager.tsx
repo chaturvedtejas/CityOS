@@ -27,7 +27,7 @@ export const DepartmentManager: React.FC<DepartmentManagerProps> = ({
       <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs">
         <h2 className="text-lg font-bold text-slate-900">Municipal Departments & Field Crew Squads</h2>
         <p className="text-xs text-slate-500 mt-0.5">
-          Staffing allocations, target SLAs, and active task load across city agencies.
+          Workers, open reports and average repair time of each department.
         </p>
       </div>
 
@@ -52,11 +52,11 @@ export const DepartmentManager: React.FC<DepartmentManagerProps> = ({
                     </div>
                     <div>
                       <h3 className="text-sm font-bold text-slate-900 leading-snug">{dept.name}</h3>
-                      <p className="text-[11px] text-slate-500 font-mono">Head: {dept.headOfDepartment}</p>
+                      <p className="text-[11px] text-slate-500 font-mono">Head: {dept.head}</p>
                     </div>
                   </div>
                   <span className="text-[10px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
-                    SLA: {dept.avgSlaHours}h
+                    {dept.avgResolutionHours == null ? 'No repairs yet' : `Avg. repair: ${dept.avgResolutionHours} h`}
                   </span>
                 </div>
 
@@ -89,25 +89,13 @@ export const DepartmentManager: React.FC<DepartmentManagerProps> = ({
                       >
                         <div className="truncate">
                           <span className="font-bold text-slate-800">{worker.name}</span>
-                          <span className="text-[10px] text-slate-500 block truncate">{worker.role.replace('_', ' ')}</span>
+                          <span className="text-[10px] text-slate-500 block truncate">{worker.status.replace('_', ' ')}</span>
                         </div>
                         <span className="text-[10px] font-mono text-slate-600 shrink-0">{worker.phone}</span>
                       </div>
                     ))}
                   </div>
                 </div>
-              </div>
-
-              {/* Department Contact */}
-              <div className="pt-2 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-between">
-                <span className="flex items-center gap-1">
-                  <Phone className="w-3 h-3 text-slate-400" />
-                  <span>{dept.emergencyContact}</span>
-                </span>
-                <span className="flex items-center gap-1 truncate max-w-[140px]">
-                  <Mail className="w-3 h-3 text-slate-400" />
-                  <span className="truncate">{dept.email}</span>
-                </span>
               </div>
             </div>
           );

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { lazy, Suspense, useState, useEffect } from 'react';
 import {
   UserRole,
   Report,
@@ -18,10 +18,11 @@ import { TrackReportView } from './components/citizen/TrackReportView';
 import { NearbyProblemsView } from './components/citizen/NearbyProblemsView';
 import { AlertsAndUpdatesView } from './components/citizen/AlertsAndUpdatesView';
 import { WorkerView } from './components/worker/WorkerView';
-import { AdminDashboard } from './components/admin/AdminDashboard';
 import { AIAssistantDrawer } from './components/AIAssistantDrawer';
-import { DocsAndPortfolioModal } from './components/DocsAndPortfolioModal';
 import { Loader2, AlertTriangle, CheckCircle2, FileText, MapPin, Search } from 'lucide-react';
+
+// The dashboard brings the chart library, so it is loaded only when someone opens it.
+const AdminDashboard = lazy(() => import('./components/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
 
 export default function App() {
   const [currentRole, setCurrentRole] = useState<UserRole>('citizen');
@@ -32,7 +33,6 @@ export default function App() {
   // Modals & Drawers
   const [isReportModalOpen, setIsReportModalOpen] = useState<boolean>(false);
   const [isAssistantOpen, setIsAssistantOpen] = useState<boolean>(false);
-  const [isDocsOpen, setIsDocsOpen] = useState<boolean>(false);
 
   // App Data State
   const [reports, setReports] = useState<Report[]>([]);
@@ -42,11 +42,11 @@ export default function App() {
   const [insights, setInsights] = useState<CityInsight[]>([]);
   const [stats, setStats] = useState<CityStats | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'info' } | null>(null);
+  const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'info' | 'error' } | null>(null);
 
   const t = translations[currentLang] || translations.en;
 
-  const showToast = (text: string, type: 'success' | 'info' = 'success') => {
+  const showToast = (text: string, type: 'success' | 'info' | 'error' = 'success') => {
     setToastMessage({ text, type });
     setTimeout(() => setToastMessage(null), 4000);
   };
@@ -70,6 +70,7 @@ export default function App() {
       setStats(sData);
     } catch (err) {
       console.error('Error initializing city data:', err);
+      showToast('The city data could not be loaded. Please check that the server is running and reload the page.', 'error');
     } finally {
       setIsLoading(false);
     }
@@ -79,16 +80,33 @@ export default function App() {
     loadAllData();
   }, []);
 
+  // Numbers that the server counts from the reports
+  const refreshNumbers = async () => {
+    try {
+      const [s, d, i] = await Promise.all([api.getStats(), api.getDepartments(), api.getInsights()]);
+      setStats(s);
+      setDepartments(d);
+      setInsights(i);
+    } catch (err) {
+      console.error('Could not refresh the numbers:', err);
+    }
+  };
+
+  const handleUpvoted = (id: string, upvotes: number) =>
+    setReports((prev) => prev.map((r) => (r.id === id ? { ...r, upvotes } : r)));
+
   // Handle Report Created
   const handleReportCreated = (newReport: Report) => {
     setReports((prev) => [newReport, ...prev]);
+    refreshNumbers();
     setActiveTrackTicket(newReport.ticketNumber);
-    showToast(`Ticket ${newReport.ticketNumber} created successfully! Dispatched to ${newReport.category.toUpperCase()} Department.`);
+    showToast(`Ticket ${newReport.ticketNumber} was sent. Use this number to follow it.`);
   };
 
   // Handle Report Updated (by worker or admin)
   const handleReportUpdated = (updatedReport: Report) => {
     setReports((prev) => prev.map((r) => (r.id === updatedReport.id ? updatedReport : r)));
+    refreshNumbers();
     showToast(`Work order ${updatedReport.ticketNumber} updated to ${updatedReport.status.replace('_', ' ').toUpperCase()}`);
   };
 
@@ -100,11 +118,16 @@ export default function App() {
 
   // Handle Demo Reset
   const handleResetDemo = async () => {
-    if (window.confirm('Reset all demo complaints and field worker assignments back to initial sample state?')) {
+    if (window.confirm('Delete all reports and alerts and bring back the sample data?')) {
       setIsLoading(true);
-      await api.resetDemoData();
-      await loadAllData();
-      showToast('Civic sample database reset to baseline.');
+      try {
+        await api.resetDemoData();
+        await loadAllData();
+        showToast('The sample data is back.');
+      } catch (err: any) {
+        setIsLoading(false);
+        showToast(err.message, 'error');
+      }
     }
   };
 
@@ -117,7 +140,7 @@ export default function App() {
     setCitizenTab('track');
   };
 
-  const activeEmergencyAlert = alerts.find((a) => a.type === 'emergency' || a.type === 'warning')?.message;
+  const activeEmergencyAlert = alerts.find((a) => (a.type === 'emergency' || a.type === 'warning') && new Date(a.validUntil) > new Date())?.message;
 
   if (isLoading) {
     return (
@@ -126,8 +149,8 @@ export default function App() {
           <Loader2 className="w-6 h-6 animate-spin" />
         </div>
         <div className="text-center space-y-1">
-          <h2 className="text-lg font-bold">Connecting to CityOS Municipal Network...</h2>
-          <p className="text-xs text-slate-400">Loading civic telemetry, worker rosters, and municipal map coordinates.</p>
+          <h2 className="text-lg font-bold">Loading CityOS…</h2>
+          <p className="text-xs text-slate-400">Getting reports, workers and alerts.</p>
         </div>
       </div>
     );
@@ -138,7 +161,11 @@ export default function App() {
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed top-20 right-4 z-50 bg-slate-900 text-white border border-slate-700 shadow-2xl rounded-2xl px-4 py-3 text-xs font-semibold flex items-center gap-2.5 animate-in fade-in slide-in-from-top-4">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          {toastMessage.type === 'error' ? (
+            <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+          ) : (
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          )}
           <span>{toastMessage.text}</span>
         </div>
       )}
@@ -150,7 +177,6 @@ export default function App() {
         currentLang={currentLang}
         onSelectLang={setCurrentLang}
         onOpenAssistant={() => setIsAssistantOpen(true)}
-        onOpenDocs={() => setIsDocsOpen(true)}
         onResetDemo={handleResetDemo}
         activeEmergencyAlert={activeEmergencyAlert}
       />
@@ -239,13 +265,16 @@ export default function App() {
                 reports={reports}
                 onSelectReportToTrack={handleSelectTrack}
                 onOpenReportModal={() => setIsReportModalOpen(true)}
+                onUpvoted={handleUpvoted}
                 currentLang={currentLang}
               />
             )}
 
             {citizenTab === 'track' && (
               <TrackReportView
+                key={activeTrackTicket}
                 initialTicketId={activeTrackTicket}
+                onUpvoted={handleUpvoted}
                 onOpenReportModal={() => setIsReportModalOpen(true)}
                 currentLang={currentLang}
               />
@@ -274,6 +303,7 @@ export default function App() {
 
         {/* ================= CITY ADMINISTRATOR PERSONA ================= */}
         {currentRole === 'admin' && (
+          <Suspense fallback={<p className="text-sm text-slate-500">Loading the dashboard…</p>}>
           <AdminDashboard
             reports={reports}
             workers={workers}
@@ -287,18 +317,18 @@ export default function App() {
             onSelectTrack={handleSelectTrack}
             currentLang={currentLang}
           />
+          </Suspense>
         )}
       </main>
 
       {/* Citizen Report Modal */}
-      <ReportProblemModal
-        isOpen={isReportModalOpen}
+      {isReportModalOpen && <ReportProblemModal
         onClose={() => setIsReportModalOpen(false)}
         onReportCreated={(rep) => {
           handleReportCreated(rep);
         }}
         currentLang={currentLang}
-      />
+      />}
 
       {/* Floating AI Municipal Assistant */}
       <AIAssistantDrawer
@@ -307,21 +337,11 @@ export default function App() {
         currentRole={currentRole}
       />
 
-      {/* Portfolio & Architecture Specs Modal */}
-      <DocsAndPortfolioModal
-        isOpen={isDocsOpen}
-        onClose={() => setIsDocsOpen(false)}
-      />
-
       {/* Simple Footer */}
       <footer className="bg-slate-900 text-slate-400 py-6 border-t border-slate-800 text-xs mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p>© 2026 CityOS Platform. Digital Municipal Governance System.</p>
+          <p>CityOS – demo project. Not a real city service.</p>
           <div className="flex items-center gap-4 text-slate-400">
-            <button onClick={() => setIsDocsOpen(true)} className="hover:text-white transition">
-              System Architecture
-            </button>
-            <span>•</span>
             <button onClick={() => setCurrentRole('citizen')} className="hover:text-white transition">
               Citizen Portal
             </button>

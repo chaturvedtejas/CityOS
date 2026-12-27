@@ -64,7 +64,7 @@ export const CitizenHome: React.FC<CitizenHomeProps> = ({
         <div className="relative z-10 max-w-3xl space-y-4">
           <div className="inline-flex items-center gap-2 bg-sky-500/20 text-sky-300 border border-sky-500/30 px-3 py-1 rounded-full text-xs font-bold tracking-wide">
             <Sparkles className="w-3.5 h-3.5 text-sky-400" />
-            <span>Metro City Digital Governance Platform</span>
+            <span>Demo city, sample data</span>
           </div>
 
           <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
@@ -101,19 +101,19 @@ export const CitizenHome: React.FC<CitizenHomeProps> = ({
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6 mt-8 border-t border-slate-800/80 text-xs">
           <div className="space-y-0.5">
             <span className="text-slate-400 text-[11px] uppercase font-bold tracking-wider">Reports Logged</span>
-            <p className="text-xl font-extrabold text-white">{stats?.openProblems ? stats.openProblems + 120 : '342'}</p>
+            <p className="text-xl font-extrabold text-white">{stats?.totalReports ?? '–'}</p>
           </div>
           <div className="space-y-0.5">
             <span className="text-slate-400 text-[11px] uppercase font-bold tracking-wider">Resolved This Week</span>
-            <p className="text-xl font-extrabold text-emerald-400">{stats?.resolvedToday ? stats.resolvedToday + 90 : '96'}</p>
+            <p className="text-xl font-extrabold text-emerald-400">{stats?.resolvedThisWeek ?? '–'}</p>
           </div>
           <div className="space-y-0.5">
             <span className="text-slate-400 text-[11px] uppercase font-bold tracking-wider">Avg Fix Duration</span>
-            <p className="text-xl font-extrabold text-sky-400">{stats?.avgResolutionDays || '1.8'} Days</p>
+            <p className="text-xl font-extrabold text-sky-400">{stats?.avgResolutionHours == null ? '–' : `${stats.avgResolutionHours} hours`}</p>
           </div>
           <div className="space-y-0.5">
-            <span className="text-slate-400 text-[11px] uppercase font-bold tracking-wider">SLA Target Met</span>
-            <p className="text-xl font-extrabold text-indigo-400">94.2%</p>
+            <span className="text-slate-400 text-[11px] uppercase font-bold tracking-wider">Repaired on time</span>
+            <p className="text-xl font-extrabold text-indigo-400">{stats?.onTimePercent == null ? '–' : `${stats.onTimePercent}%`}</p>
           </div>
         </div>
       </div>

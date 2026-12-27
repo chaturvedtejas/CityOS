@@ -13,7 +13,9 @@ import {
   ExternalLink,
   ChevronRight,
 } from 'lucide-react';
+import { mapPosition, NEIGHBOURHOODS } from '../../lib/city';
 import { Report, ProblemCategory } from '../../types';
+import { Photo } from '../Photo';
 
 interface CityMapViewProps {
   reports: Report[];
@@ -67,6 +69,10 @@ export const CityMapView: React.FC<CityMapViewProps> = ({ reports, onSelectTrack
             <option value="water">Water</option>
             <option value="garbage">Sanitation</option>
             <option value="traffic">Traffic</option>
+            <option value="safety">Safety</option>
+            <option value="park">Parks</option>
+            <option value="building">Buildings</option>
+            <option value="other">Other</option>
           </select>
 
           <select
@@ -78,6 +84,7 @@ export const CityMapView: React.FC<CityMapViewProps> = ({ reports, onSelectTrack
             <option value="critical">🔴 Critical</option>
             <option value="high">🟠 High</option>
             <option value="medium">🟡 Medium</option>
+            <option value="low">🟢 Low</option>
           </select>
         </div>
       </div>
@@ -107,42 +114,27 @@ export const CityMapView: React.FC<CityMapViewProps> = ({ reports, onSelectTrack
                 </pattern>
               </defs>
               <rect width="100%" height="100%" fill="url(#admin-grid)" />
-              {/* Main Highways & Outer Ring Road */}
-              <circle cx="50%" cy="50%" r="140" fill="none" stroke="#64748b" strokeWidth="2" strokeDasharray="4 4" />
-              <path d="M 0 120 Q 300 180 700 140" fill="none" stroke="#94a3b8" strokeWidth="4" />
-              <path d="M 200 0 Q 240 200 320 400" fill="none" stroke="#94a3b8" strokeWidth="4" />
             </svg>
 
-            {/* Ward Boundaries */}
-            <div className="absolute top-4 left-6 text-[10px] font-mono text-slate-500 uppercase tracking-widest pointer-events-none">
-              North Corridor / Indiranagar
-            </div>
-            <div className="absolute bottom-6 left-6 text-[10px] font-mono text-slate-500 uppercase tracking-widest pointer-events-none">
-              South Sector / Koramangala
-            </div>
-            <div className="absolute bottom-6 right-6 text-[10px] font-mono text-slate-500 uppercase tracking-widest pointer-events-none">
-              East IT Hub / Whitefield
-            </div>
+            {/* Area names, placed by their real coordinates */}
+            {NEIGHBOURHOODS.map((n) => (
+              <span key={n.area} style={mapPosition(n)} className="absolute -translate-x-1/2 translate-y-5 whitespace-nowrap text-[9px] font-bold text-slate-400 pointer-events-none">
+                {n.area}
+              </span>
+            ))}
 
             {/* Pins */}
-            {filtered.map((r, idx) => {
+            {filtered.map((r) => {
               const Icon = categoryIcons[r.category] || MapPin;
               const isSelected = selectedIncident?.id === r.id;
 
-              let x = 25 + ((idx * 23) % 60);
-              let y = 20 + ((idx * 29) % 65);
-              if (r.location.area.toLowerCase().includes('indira')) { x = 25 + (idx * 6) % 25; y = 20 + (idx * 6) % 25; }
-              if (r.location.area.toLowerCase().includes('kora')) { x = 28 + (idx * 5) % 25; y = 60 + (idx * 6) % 25; }
-              if (r.location.area.toLowerCase().includes('hsr')) { x = 65 + (idx * 4) % 20; y = 60 + (idx * 5) % 20; }
-              if (r.location.area.toLowerCase().includes('white')) { x = 70 + (idx * 4) % 20; y = 25 + (idx * 6) % 20; }
-
               const colorClass =
-                r.priority === 'critical'
+                r.status === 'resolved'
+                  ? 'bg-emerald-500 text-white ring-emerald-400'
+                  : r.priority === 'critical'
                   ? 'bg-rose-600 text-white ring-rose-400'
                   : r.priority === 'high'
                   ? 'bg-amber-500 text-slate-950 ring-amber-400'
-                  : r.status === 'resolved'
-                  ? 'bg-emerald-500 text-white ring-emerald-400'
                   : 'bg-sky-500 text-white ring-sky-400';
 
               return (
@@ -150,7 +142,7 @@ export const CityMapView: React.FC<CityMapViewProps> = ({ reports, onSelectTrack
                   key={r.id}
                   type="button"
                   onClick={() => setSelectedIncident(r)}
-                  style={{ top: `${y}%`, left: `${x}%` }}
+                  style={mapPosition(r.location)}
                   className={`absolute -translate-x-1/2 -translate-y-1/2 p-2 rounded-full shadow-lg transition-all duration-200 ${colorClass} ${
                     isSelected ? 'scale-125 ring-8 ring-white/30 z-20' : 'hover:scale-110 z-10'
                   }`}
@@ -190,7 +182,7 @@ export const CityMapView: React.FC<CityMapViewProps> = ({ reports, onSelectTrack
 
               {/* Photo */}
               <div className="h-36 rounded-xl overflow-hidden bg-slate-900 border border-slate-200">
-                <img src={selectedIncident.photoUrl} alt="Incident" className="w-full h-full object-cover" />
+                <Photo src={selectedIncident.photoUrl} alt="Incident" className="w-full h-full object-cover" />
               </div>
 
               <div className="text-xs space-y-1.5 text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200">

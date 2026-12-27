@@ -63,23 +63,18 @@ export interface Report {
   updatedAt: string;
   resolvedAt?: string;
   slaHours: number;
-  estimatedResolution?: string;
-  aiSuggestedCategory?: ProblemCategory;
-  aiConfidence?: number;
-  aiTriageNotes?: string;
+  /** Ticket number of the report this one was merged into. */
+  mergedInto?: string;
 }
 
 export interface Department {
   id: string;
   name: string;
-  code: string;
-  icon: string;
   head: string;
-  totalStaff: number;
-  activeWorkers: number;
-  openIssues: number;
-  resolvedThisMonth: number;
-  avgResolutionHours: number;
+  /** The three numbers below are counted from the reports. */
+  openIssues?: number;
+  resolvedIssues?: number;
+  avgResolutionHours?: number | null;
 }
 
 export interface Worker {
@@ -88,11 +83,7 @@ export interface Worker {
   departmentId: string;
   departmentName: string;
   phone: string;
-  avatar: string;
-  activeTasksCount: number;
   status: 'on_duty' | 'off_duty' | 'on_break';
-  currentLat: number;
-  currentLng: number;
 }
 
 export interface CivicAlert {
@@ -111,36 +102,31 @@ export interface CityInsight {
   id: string;
   title: string;
   description: string;
-  category: ProblemCategory;
-  impact: 'Critical' | 'High' | 'Medium' | 'Low';
-  recommendation: string;
-  timestamp: string;
+  severity: 'high' | 'medium';
+  area: string;
+  actionableRecommendation: string;
+  relatedReportIds: string[];
 }
 
 export interface CityStats {
-  problemsToday: number;
-  resolvedToday: number;
+  totalReports: number;
   openProblems: number;
   criticalProblems: number;
-  avgResolutionDays: number;
-  slaCompliancePercent: number;
+  resolvedThisWeek: number;
+  /** null means that nothing has been repaired yet. */
+  avgResolutionHours: number | null;
+  onTimePercent: number | null;
   categoryCounts: Record<ProblemCategory, number>;
-  statusCounts: Record<ProblemStatus, number>;
-  priorityCounts: Record<ProblemPriority, number>;
-  recentActivity: Array<{
-    id: string;
-    ticketNumber: string;
-    action: string;
-    time: string;
-    category: ProblemCategory;
-  }>;
+  trend: { day: string; reported: number; resolved: number }[];
 }
 
 export interface DuplicateMatch {
-  existingReport: Report;
-  confidenceScore: number; // 0 to 100
+  id: string;
+  ticketNumber: string;
+  title: string;
+  confidenceScore: number;
+  reason: string;
   distanceMeters: number;
-  similarityReason: string;
 }
 
 export interface AiTriageResult {
@@ -150,5 +136,11 @@ export interface AiTriageResult {
   urgencyReason: string;
   identifiedHazards: string[];
   cleanSummary: string;
-  confidenceScore: number;
+  source: 'ai' | 'rules';
+}
+
+export interface QueryAnswer {
+  summary: string;
+  source: 'ai' | 'rules';
+  matchedReports: Report[];
 }

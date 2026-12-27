@@ -12,20 +12,22 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { Report } from '../../types';
 
 const samplePrompts = [
-  'What are the most frequent citizen complaints in Indiranagar?',
-  'Which department has the fastest SLA resolution time?',
-  'List all critical open pothole and road hazards requiring immediate dispatch.',
-  'How many water pipe burst complaints have been reported this week?',
-  'What is the correlation between heavy rainfall and street light failures?',
+  'Show open critical reports',
+  'Which department has the most open reports?',
+  'Which department is fastest?',
+  'Garbage reports in Indiranagar',
+  'What has been fixed?',
 ];
 
 export const NaturalLanguageQueryView: React.FC = () => {
   const [query, setQuery] = useState<string>('');
   const [isQuerying, setIsQuerying] = useState<boolean>(false);
   const [answer, setAnswer] = useState<string | null>(null);
-  const [dataPoints, setDataPoints] = useState<any[] | null>(null);
+  const [dataPoints, setDataPoints] = useState<Report[] | null>(null);
+  const [source, setSource] = useState<'ai' | 'rules'>('rules');
 
   const handleRunQuery = async (queryToRun?: string) => {
     const q = queryToRun || query;
@@ -37,10 +39,11 @@ export const NaturalLanguageQueryView: React.FC = () => {
 
     try {
       const res = await api.queryNaturalLanguage(q.trim());
-      setAnswer(res.answer);
-      setDataPoints(res.dataPoints || []);
+      setAnswer(res.summary);
+      setSource(res.source);
+      setDataPoints(res.matchedReports);
     } catch (err: any) {
-      setAnswer('Query execution encountered an issue. Please try another search phrase.');
+      setAnswer(err.message);
     } finally {
       setIsQuerying(false);
     }
@@ -58,7 +61,7 @@ export const NaturalLanguageQueryView: React.FC = () => {
           Ask the City Database in Plain English
         </h2>
         <p className="text-xs text-slate-400">
-          Query live complaint records, departmental response rates, and geospatial patterns without writing SQL queries.
+          Ask about category, priority, status, area or departments.
         </p>
 
         {/* Search Bar */}
@@ -114,7 +117,7 @@ export const NaturalLanguageQueryView: React.FC = () => {
         <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
           <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-700">
             <Sparkles className="w-4 h-4" />
-            <span>AI Analytical Synthesis</span>
+            <span>{source === 'ai' ? 'Answer from AI' : 'Answer from simple rules'}</span>
           </div>
 
           <div className="text-xs sm:text-sm text-slate-800 leading-relaxed bg-indigo-50/50 p-4 rounded-xl border border-indigo-100 whitespace-pre-line">
@@ -140,10 +143,10 @@ export const NaturalLanguageQueryView: React.FC = () => {
                   <tbody className="divide-y divide-slate-100">
                     {dataPoints.map((item, i) => (
                       <tr key={i} className="hover:bg-slate-50">
-                        <td className="px-3 py-2 font-mono font-bold text-sky-700">{item.ticketNumber || item.id}</td>
-                        <td className="px-3 py-2 font-semibold">{item.title || item.name}</td>
-                        <td className="px-3 py-2 uppercase text-[10px]">{item.category || item.area}</td>
-                        <td className="px-3 py-2 capitalize">{item.status || 'Active'}</td>
+                        <td className="px-3 py-2 font-mono font-bold text-sky-700">{item.ticketNumber}</td>
+                        <td className="px-3 py-2 font-semibold">{item.title}</td>
+                        <td className="px-3 py-2 uppercase text-[10px]">{item.category}</td>
+                        <td className="px-3 py-2 capitalize">{item.status.replace('_', ' ')}</td>
                       </tr>
                     ))}
                   </tbody>

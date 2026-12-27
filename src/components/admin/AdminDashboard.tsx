@@ -75,21 +75,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { name: 'Sanitation', count: reports.filter((r) => r.category === 'garbage').length, color: '#10b981' },
     { name: 'Traffic', count: reports.filter((r) => r.category === 'traffic').length, color: '#f97316' },
     { name: 'Safety', count: reports.filter((r) => r.category === 'safety').length, color: '#ef4444' },
+    { name: 'Other', count: reports.filter((r) => ['park', 'building', 'other'].includes(r.category)).length, color: '#94a3b8' },
   ];
 
-  // 7-Day Resolution & Influx Trend Mock
-  const trendData = [
-    { day: 'Mon', reported: 18, resolved: 14 },
-    { day: 'Tue', reported: 24, resolved: 21 },
-    { day: 'Wed', reported: 29, resolved: 27 },
-    { day: 'Thu', reported: 22, resolved: 25 },
-    { day: 'Fri', reported: 31, resolved: 29 },
-    { day: 'Sat', reported: 15, resolved: 19 },
-    { day: 'Sun', reported: 12, resolved: 16 },
-  ];
+  const trendData = stats?.trend ?? [];
 
   const totalOpen = reports.filter((r) => r.status !== 'resolved').length;
-  const totalResolved = reports.filter((r) => r.status === 'resolved').length;
+  const totalResolved = reports.filter((r) => r.status === 'resolved' && !r.mergedInto).length;
   const criticalOpen = reports.filter((r) => r.priority === 'critical' && r.status !== 'resolved').length;
 
   return (
@@ -107,7 +99,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               CityOS Command & Triage Dashboard
             </h1>
             <p className="text-xs text-slate-400 mt-0.5">
-              Live departmental response telemetry, dispatch management, and AI urban analytics.
+              Sort reports, assign workers and see how repairs are going.
             </p>
           </div>
 
@@ -149,7 +141,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
             </div>
             <p className="text-2xl sm:text-3xl font-extrabold text-emerald-400">{totalResolved}</p>
-            <span className="text-[10px] text-emerald-300 font-medium">94.2% SLA compliance</span>
+            <span className="text-[10px] text-emerald-300 font-medium">{stats?.onTimePercent == null ? 'No data yet' : `${stats.onTimePercent}% on time`}</span>
           </div>
 
           <div className="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 space-y-1">
@@ -157,8 +149,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <span className="text-[11px] font-bold uppercase tracking-wider">Avg Resolution Time</span>
               <Clock className="w-4 h-4 text-amber-400" />
             </div>
-            <p className="text-2xl sm:text-3xl font-extrabold text-amber-300">1.8 <span className="text-sm font-semibold text-slate-400">Days</span></p>
-            <span className="text-[10px] text-slate-400">Target SLA: 48 hours</span>
+            <p className="text-2xl sm:text-3xl font-extrabold text-amber-300">{stats?.avgResolutionHours ?? '–'} <span className="text-sm font-semibold text-slate-400">Hours</span></p>
+            <span className="text-[10px] text-slate-400">Target: 12 to 72 hours, by priority</span>
           </div>
 
           <div className="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 space-y-1">
@@ -166,8 +158,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <span className="text-[11px] font-bold uppercase tracking-wider">Field Squads On-Duty</span>
               <HardHat className="w-4 h-4 text-indigo-400" />
             </div>
-            <p className="text-2xl sm:text-3xl font-extrabold text-indigo-300">{workers.length}</p>
-            <span className="text-[10px] text-indigo-300 font-medium">{departments.length} Municipal Agencies</span>
+            <p className="text-2xl sm:text-3xl font-extrabold text-indigo-300">{workers.filter((w) => w.status === 'on_duty').length}</p>
+            <span className="text-[10px] text-indigo-300 font-medium">{departments.length} departments</span>
           </div>
         </div>
 
@@ -176,14 +168,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {/* Category Distribution Chart */}
           <div className="bg-slate-950/60 p-4 rounded-2xl border border-slate-800">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
-              Incident Distribution by Infrastructure Sector
+              Reports by category
             </span>
             <div className="h-44 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={categoryData} margin={{ top: 10, right: 10, left: -25, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.5} />
                   <XAxis dataKey="name" stroke="#94a3b8" fontSize={10} tickLine={false} />
-                  <YAxis stroke="#94a3b8" fontSize={10} tickLine={false} />
+                  <YAxis allowDecimals={false} stroke="#94a3b8" fontSize={10} tickLine={false} />
                   <Tooltip
                     contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', fontSize: '11px', color: '#fff' }}
                   />
@@ -200,7 +192,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           {/* 7-Day Influx vs Remediation Trend */}
           <div className="bg-slate-950/60 p-4 rounded-2xl border border-slate-800">
             <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
-              7-Day Complaint Influx vs Resolved Work Orders
+              Last 7 days: <span className="text-sky-400">● reported</span> <span className="text-emerald-400">● repaired</span>
             </span>
             <div className="h-44 w-full">
               <ResponsiveContainer width="100%" height="100%">
@@ -217,7 +209,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#334155" opacity={0.5} />
                   <XAxis dataKey="day" stroke="#94a3b8" fontSize={10} tickLine={false} />
-                  <YAxis stroke="#94a3b8" fontSize={10} tickLine={false} />
+                  <YAxis allowDecimals={false} stroke="#94a3b8" fontSize={10} tickLine={false} />
                   <Tooltip
                     contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', borderRadius: '8px', fontSize: '11px', color: '#fff' }}
                   />
@@ -277,7 +269,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           }`}
         >
           <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-          <span>AI Predictive Hotspots</span>
+          <span>Things to Check</span>
         </button>
 
         <button

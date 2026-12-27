@@ -21,6 +21,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { Report, Worker } from '../../types';
+import { Photo } from '../Photo';
 import { TaskDetailModal } from './TaskDetailModal';
 import { SupportedLanguage, translations } from '../../i18n';
 
@@ -51,7 +52,7 @@ export const WorkerView: React.FC<WorkerViewProps> = ({
   const workerTasks = reports.filter((r) => {
     // Show tasks assigned directly to this worker OR unassigned in their department
     if (r.assignedWorkerId === activeWorker?.id) return true;
-    if (r.departmentId === activeWorker?.departmentId) return true;
+    if (!r.assignedWorkerId && r.departmentId === activeWorker?.departmentId) return true;
     return false;
   });
 
@@ -79,7 +80,7 @@ export const WorkerView: React.FC<WorkerViewProps> = ({
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-lg sm:text-xl font-bold">{activeWorker?.name || 'Field Technician'}</h2>
               <span className="bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[10px] uppercase font-extrabold px-2 py-0.5 rounded">
-                {activeWorker?.role.replace('_', ' ')}
+                Field worker
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-2">
@@ -240,7 +241,7 @@ export const WorkerView: React.FC<WorkerViewProps> = ({
 
                   {/* Photo Thumbnail + Address */}
                   <div className="flex items-center gap-3 pt-1">
-                    <img
+                    <Photo
                       src={task.photoUrl}
                       alt="Defect"
                       className="w-16 h-16 rounded-xl object-cover border border-slate-200 shrink-0"

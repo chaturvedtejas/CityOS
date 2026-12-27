@@ -13,6 +13,7 @@ import {
   FileCheck,
 } from 'lucide-react';
 import { Report, ProblemStatus } from '../../types';
+import { Photo, readPhoto } from '../Photo';
 import { api } from '../../services/api';
 
 interface TaskDetailModalProps {
@@ -54,8 +55,8 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
   workerName,
 }) => {
   const [status, setStatus] = useState<ProblemStatus>(report.status);
-  const [proofPhotoUrl, setProofPhotoUrl] = useState<string>(report.proofOfWorkPhotoUrl || sampleCompletionPhotos[0].url);
-  const [completionNotes, setCompletionNotes] = useState<string>(report.completionNotes || sampleCompletionPhotos[0].notes);
+  const [proofPhotoUrl, setProofPhotoUrl] = useState<string>(report.proofOfWorkPhotoUrl || '');
+  const [completionNotes, setCompletionNotes] = useState<string>(report.completionNotes || '');
   const [interimNote, setInterimNote] = useState<string>('');
   const [isUpdating, setIsUpdating] = useState<boolean>(false);
 
@@ -104,10 +105,10 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
     try {
       const updated = await api.updateReport(report.id, {
         status: 'resolved',
-        proofOfWorkPhotoUrl: proofPhotoUrl,
+        proofOfWorkPhotoUrl: proofPhotoUrl || undefined,
         completionNotes: completionNotes.trim(),
         actorName: `Worker (${workerName})`,
-        note: `Work completed by ${workerName}. Proof photo logged. Verification confirmed.`,
+        note: `Work completed by ${workerName}${proofPhotoUrl ? ', with a photo' : ''}.`,
       });
       setStatus('resolved');
       onTaskUpdated(updated);
@@ -194,7 +195,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
               Citizen Reported Defect Photo
             </span>
             <div className="h-44 rounded-xl overflow-hidden bg-slate-900 border border-slate-200">
-              <img src={report.photoUrl} alt="Reported issue" className="w-full h-full object-cover" />
+              <Photo src={report.photoUrl} alt="Reported issue" className="w-full h-full object-cover" />
             </div>
           </div>
 
@@ -233,7 +234,7 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
               {/* Preset completion photo selector */}
               <div>
                 <span className="text-[11px] font-bold text-slate-700 block mb-1.5">
-                  Select or upload completed repair proof:
+                  Photo of the repair (or a sample, to try the app):
                 </span>
                 <div className="grid grid-cols-2 gap-2">
                   {sampleCompletionPhotos.map((preset, idx) => (
@@ -256,9 +257,28 @@ export const TaskDetailModal: React.FC<TaskDetailModalProps> = ({
                 </div>
               </div>
 
+              <label className="cursor-pointer inline-flex items-center gap-1.5 bg-white border border-emerald-600 text-emerald-800 text-xs font-bold px-3 py-1.5 rounded-lg">
+                <Upload className="w-3.5 h-3.5" />
+                <span>Upload Photo</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    try {
+                      setProofPhotoUrl(await readPhoto(file));
+                    } catch (err: any) {
+                      alert(err.message);
+                    }
+                  }}
+                />
+              </label>
+
               {/* Proof Photo Preview */}
               <div className="h-36 rounded-xl overflow-hidden bg-slate-900 border border-slate-200">
-                <img src={proofPhotoUrl} alt="Proof" className="w-full h-full object-cover" />
+                <Photo src={proofPhotoUrl} alt="Proof" className="w-full h-full object-cover" />
               </div>
 
               {/* Completion Notes */}

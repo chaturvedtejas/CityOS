@@ -25,7 +25,8 @@ export const SmartInsightsView: React.FC<SmartInsightsViewProps> = ({
   reports,
   onSelectTrack,
 }) => {
-  const [selectedInsight, setSelectedInsight] = useState<CityInsight>(insights[0]);
+  const [selectedId, setSelectedId] = useState(insights[0]?.id);
+  const selectedInsight = insights.find((i) => i.id === selectedId) ?? insights[0];
 
   return (
     <div className="space-y-6">
@@ -34,11 +35,11 @@ export const SmartInsightsView: React.FC<SmartInsightsViewProps> = ({
         <div className="space-y-1">
           <div className="inline-flex items-center gap-1.5 bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-0.5 rounded-full text-xs font-bold">
             <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-            <span>AI Predictive Urban Intelligence</span>
+            <span>Counted from the live reports</span>
           </div>
-          <h2 className="text-xl font-extrabold tracking-tight">Civic Hotspots & Predictive Trend Detector</h2>
+          <h2 className="text-xl font-extrabold tracking-tight">Things to Check</h2>
           <p className="text-xs text-slate-300">
-            Synthesizes temporal clusters, monsoon risk zones, repeat infrastructure failures, and recommends proactive budget allocations.
+            Urgent reports without a worker, late repairs, and areas with several open problems.
           </p>
         </div>
       </div>
@@ -48,7 +49,7 @@ export const SmartInsightsView: React.FC<SmartInsightsViewProps> = ({
         {/* Left: Insight Cards */}
         <div className="space-y-3 lg:col-span-1">
           <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
-            Generated City Insights ({insights.length})
+            Found ({insights.length})
           </span>
 
           <div className="space-y-3">
@@ -59,7 +60,7 @@ export const SmartInsightsView: React.FC<SmartInsightsViewProps> = ({
               return (
                 <div
                   key={item.id}
-                  onClick={() => setSelectedInsight(item)}
+                  onClick={() => setSelectedId(item.id)}
                   className={`p-4 rounded-2xl border transition cursor-pointer shadow-xs ${
                     isSelected
                       ? 'border-indigo-600 bg-indigo-50/70 ring-2 ring-indigo-500/20'
@@ -91,10 +92,7 @@ export const SmartInsightsView: React.FC<SmartInsightsViewProps> = ({
               <div>
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-lg border border-indigo-200">
-                    Target Sector: {selectedInsight.area}
-                  </span>
-                  <span className="text-xs text-slate-400 font-mono">
-                    Detected: {selectedInsight.createdAt}
+                    Area: {selectedInsight.area}
                   </span>
                 </div>
                 <h3 className="text-lg font-bold text-slate-900 mt-2">{selectedInsight.title}</h3>
@@ -107,7 +105,7 @@ export const SmartInsightsView: React.FC<SmartInsightsViewProps> = ({
               <div className="bg-emerald-50/80 border border-emerald-300 rounded-2xl p-5 space-y-2">
                 <h4 className="text-xs font-bold text-emerald-950 uppercase tracking-wider flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  Recommended Operational Action Plan
+                  What to do
                 </h4>
                 <p className="text-xs text-emerald-900 leading-relaxed font-medium">
                   {selectedInsight.actionableRecommendation}
@@ -117,7 +115,7 @@ export const SmartInsightsView: React.FC<SmartInsightsViewProps> = ({
               {/* Corroborating Field Reports */}
               <div>
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-3">
-                  Corroborating Incident Data Points ({selectedInsight.relatedReportIds.length})
+                  Reports ({selectedInsight.relatedReportIds.length})
                 </span>
 
                 <div className="space-y-2">

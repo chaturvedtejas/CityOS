@@ -19,7 +19,6 @@ interface NavbarProps {
   currentLang: SupportedLanguage;
   onSelectLang: (lang: SupportedLanguage) => void;
   onOpenAssistant: () => void;
-  onOpenDocs: () => void;
   onResetDemo: () => void;
   activeEmergencyAlert?: string;
 }
@@ -30,7 +29,6 @@ export const Navbar: React.FC<NavbarProps> = ({
   currentLang,
   onSelectLang,
   onOpenAssistant,
-  onOpenDocs,
   onResetDemo,
   activeEmergencyAlert,
 }) => {
@@ -52,7 +50,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       )}
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 gap-2">
+        <div className="flex flex-wrap items-center justify-between py-3 gap-2">
           {/* Logo & City Brand */}
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => onSelectRole('citizen')}>
             <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 text-white">
@@ -62,7 +60,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               <div className="flex items-center gap-2">
                 <span className="font-extrabold text-xl tracking-tight text-white">CityOS</span>
                 <span className="text-[10px] uppercase font-bold tracking-widest bg-sky-500/20 text-sky-300 border border-sky-500/30 px-1.5 py-0.5 rounded">
-                  v2.4
+                  Demo
                 </span>
               </div>
               <p className="text-xs text-slate-400 hidden sm:block">Municipal Operations & Civic Portal</p>
@@ -70,7 +68,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           {/* Role Switcher */}
-          <div className="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700">
+          <div className="order-last md:order-none w-full md:w-auto flex items-center justify-center bg-slate-800/90 p-1 rounded-xl border border-slate-700">
             <button
               id="role-btn-citizen"
               onClick={() => onSelectRole('citizen')}
@@ -133,7 +131,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 id="language-select"
                 value={currentLang}
                 onChange={(e) => onSelectLang(e.target.value as SupportedLanguage)}
-                className="bg-slate-800 text-slate-200 text-xs font-medium border border-slate-700 rounded-xl px-2.5 py-1.5 pr-6 cursor-pointer focus:outline-none focus:border-sky-500 appearance-none"
+                className="bg-slate-800 text-slate-200 text-xs font-medium border border-slate-700 rounded-xl max-w-32 sm:max-w-none px-2.5 py-1.5 pr-6 cursor-pointer focus:outline-none focus:border-sky-500 appearance-none"
               >
                 {supportedLanguages.map((lang) => (
                   <option key={lang.code} value={lang.code} className="bg-slate-900 text-white">
@@ -143,17 +141,6 @@ export const Navbar: React.FC<NavbarProps> = ({
               </select>
               <Globe className="w-3.5 h-3.5 text-slate-400 absolute right-2 pointer-events-none" />
             </div>
-
-            {/* Portfolio Architecture / System Design Modal */}
-            <button
-              id="btn-open-portfolio-docs"
-              onClick={onOpenDocs}
-              className="hidden sm:flex items-center gap-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1.5 rounded-xl text-xs font-medium transition"
-              title="System Design & Architecture Docs"
-            >
-              <BookOpen className="w-3.5 h-3.5 text-slate-400" />
-              <span className="hidden xl:inline">System Specs & Resume</span>
-            </button>
 
             {/* Demo Reset button */}
             <button

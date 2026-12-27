@@ -18,13 +18,15 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { Report, ProblemCategory, ProblemPriority, ProblemStatus } from '../../types';
-import { api } from '../../services/api';
+import { mapPosition, NEIGHBOURHOODS } from '../../lib/city';
+import { api, hasVoted } from '../../services/api';
 import { SupportedLanguage, translations } from '../../i18n';
 
 interface NearbyProblemsViewProps {
   reports: Report[];
   onSelectReportToTrack: (ticketNumber: string) => void;
   onOpenReportModal: () => void;
+  onUpvoted: (id: string, upvotes: number) => void;
   currentLang: SupportedLanguage;
 }
 
@@ -44,6 +46,7 @@ export const NearbyProblemsView: React.FC<NearbyProblemsViewProps> = ({
   reports,
   onSelectReportToTrack,
   onOpenReportModal,
+  onUpvoted,
   currentLang,
 }) => {
   const t = translations[currentLang] || translations.en;
@@ -54,7 +57,7 @@ export const NearbyProblemsView: React.FC<NearbyProblemsViewProps> = ({
   const [selectedArea, setSelectedArea] = useState<string>('all');
   const [activePinId, setActivePinId] = useState<string | null>(reports[0]?.id || null);
 
-  const areas = ['all', 'Indiranagar', 'Koramangala', 'HSR Layout', 'Whitefield', 'Central Business District'];
+  const areas = ['all', ...new Set(reports.map((r) => r.location.area))];
 
   // Filtered reports
   const filteredReports = reports.filter((r) => {
@@ -65,17 +68,16 @@ export const NearbyProblemsView: React.FC<NearbyProblemsViewProps> = ({
     return true;
   });
 
-  const activeReport = reports.find((r) => r.id === activePinId) || filteredReports[0] || null;
+  const activeReport = filteredReports.find((r) => r.id === activePinId) || filteredReports[0] || null;
 
   // Upvote report handler
   const handleUpvote = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
     try {
-      await api.upvoteReport(id);
-      const r = reports.find((item) => item.id === id);
-      if (r) r.upvotes = (r.upvotes || 0) + 1;
-    } catch (err) {
-      console.warn('Upvote error:', err);
+      const { upvotes } = await api.upvoteReport(id);
+      onUpvoted(id, upvotes);
+    } catch (err: any) {
+      alert(err.message);
     }
   };
 
@@ -89,7 +91,7 @@ export const NearbyProblemsView: React.FC<NearbyProblemsViewProps> = ({
               {t.problemsNearMe}
             </h2>
             <p className="text-xs text-slate-500">
-              Interactive civic issue pins across Metro City sectors. Passersby can corroborate reports to raise resolution priority.
+              See what others reported. Press the thumb if you noticed the same problem.
             </p>
           </div>
 
@@ -178,7 +180,7 @@ export const NearbyProblemsView: React.FC<NearbyProblemsViewProps> = ({
             <div className="flex items-center gap-2">
               <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
               <span className="text-xs font-bold uppercase tracking-widest text-slate-300">
-                Live Geographic Grid (Bangalore Urban Zone)
+                Map of central Bangalore (simple)
               </span>
             </div>
             <div className="flex items-center gap-2 text-[10px] text-slate-400">
@@ -198,47 +200,27 @@ export const NearbyProblemsView: React.FC<NearbyProblemsViewProps> = ({
                 </pattern>
               </defs>
               <rect width="100%" height="100%" fill="url(#grid)" />
-              {/* Arterial Highway Lines */}
-              <path d="M 0 100 Q 200 150 500 120 T 900 200" fill="none" stroke="#64748b" strokeWidth="4" />
-              <path d="M 150 0 Q 220 180 300 400" fill="none" stroke="#64748b" strokeWidth="4" />
-              <path d="M 400 0 L 400 400" fill="none" stroke="#64748b" strokeWidth="3" />
-              <path d="M 0 250 L 900 250" fill="none" stroke="#64748b" strokeWidth="3" />
             </svg>
 
-            {/* Zone Labels */}
-            <span className="absolute top-4 left-6 text-[10px] font-bold text-slate-500 uppercase tracking-widest pointer-events-none">
-              Indiranagar Ward 82
-            </span>
-            <span className="absolute bottom-6 left-10 text-[10px] font-bold text-slate-500 uppercase tracking-widest pointer-events-none">
-              Koramangala Ward 84
-            </span>
-            <span className="absolute bottom-8 right-8 text-[10px] font-bold text-slate-500 uppercase tracking-widest pointer-events-none">
-              HSR Layout Zone
-            </span>
-            <span className="absolute top-6 right-8 text-[10px] font-bold text-slate-500 uppercase tracking-widest pointer-events-none">
-              Whitefield Corridor
-            </span>
+            {/* Area names, placed by their real coordinates */}
+            {NEIGHBOURHOODS.map((n) => (
+              <span key={n.area} style={mapPosition(n)} className="absolute -translate-x-1/2 translate-y-5 whitespace-nowrap text-[9px] font-bold text-slate-400 pointer-events-none">
+                {n.area}
+              </span>
+            ))}
 
             {/* Incident Map Pins */}
-            {filteredReports.map((r, idx) => {
+            {filteredReports.map((r) => {
               const Icon = categoryIcons[r.category] || HelpCircle;
               const isSelected = activePinId === r.id;
 
-              // Normalized pseudo coordinates based on area or lat/lng
-              let x = 30 + ((idx * 27) % 55);
-              let y = 25 + ((idx * 33) % 50);
-              if (r.location.area.toLowerCase().includes('indira')) { x = 25 + (idx * 5) % 20; y = 25 + (idx * 7) % 20; }
-              if (r.location.area.toLowerCase().includes('kora')) { x = 30 + (idx * 5) % 20; y = 60 + (idx * 6) % 20; }
-              if (r.location.area.toLowerCase().includes('hsr')) { x = 70 + (idx * 4) % 15; y = 65 + (idx * 5) % 20; }
-              if (r.location.area.toLowerCase().includes('white')) { x = 75 + (idx * 4) % 15; y = 25 + (idx * 6) % 20; }
-
               const colorClass =
-                r.priority === 'critical'
+                r.status === 'resolved'
+                  ? 'bg-emerald-500 text-white ring-emerald-400'
+                  : r.priority === 'critical'
                   ? 'bg-rose-600 text-white ring-rose-400/40'
                   : r.priority === 'high'
                   ? 'bg-amber-500 text-slate-950 ring-amber-400/40'
-                  : r.status === 'resolved'
-                  ? 'bg-emerald-500 text-white ring-emerald-400/40'
                   : 'bg-sky-500 text-white ring-sky-400/40';
 
               return (
@@ -246,7 +228,7 @@ export const NearbyProblemsView: React.FC<NearbyProblemsViewProps> = ({
                   key={r.id}
                   type="button"
                   onClick={() => setActivePinId(r.id)}
-                  style={{ top: `${y}%`, left: `${x}%` }}
+                  style={mapPosition(r.location)}
                   className={`absolute -translate-x-1/2 -translate-y-1/2 p-2 rounded-full shadow-lg transition-all duration-300 ${colorClass} ${
                     isSelected ? 'scale-125 ring-8 ring-white/30 z-20' : 'hover:scale-110 z-10'
                   }`}
@@ -337,6 +319,7 @@ export const NearbyProblemsView: React.FC<NearbyProblemsViewProps> = ({
                     <button
                       type="button"
                       onClick={(e) => handleUpvote(report.id, e)}
+                      disabled={hasVoted(report.id) || report.status === 'resolved'}
                       className="flex items-center gap-1 px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[11px] font-bold shrink-0 transition"
                       title="Corroborate issue"
                     >

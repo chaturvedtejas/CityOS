@@ -14,6 +14,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Report, Worker, Department, ProblemStatus, ProblemPriority } from '../../types';
+import { Photo } from '../Photo';
 import { api } from '../../services/api';
 import { DuplicateMergeModal } from './DuplicateMergeModal';
 
@@ -211,7 +212,7 @@ export const AdminReportsTable: React.FC<AdminReportsTableProps> = ({
                   {/* Ticket & Details */}
                   <td className="px-4 py-3.5">
                     <div className="flex items-start gap-2.5">
-                      <img
+                      <Photo
                         src={report.photoUrl}
                         alt="Thumbnail"
                         className="w-10 h-10 rounded-lg object-cover border border-slate-200 shrink-0 mt-0.5"

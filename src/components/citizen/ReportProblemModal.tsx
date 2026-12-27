@@ -22,11 +22,12 @@ import {
   Check
 } from 'lucide-react';
 import { ProblemCategory, ProblemPriority, AiTriageResult, Report } from '../../types';
+import { NEIGHBOURHOODS } from '../../lib/city';
+import { Photo, readPhoto } from '../Photo';
 import { api } from '../../services/api';
 import { SupportedLanguage, translations } from '../../i18n';
 
 interface ReportProblemModalProps {
-  isOpen: boolean;
   onClose: () => void;
   onReportCreated: (report: Report) => void;
   currentLang: SupportedLanguage;
@@ -83,18 +84,7 @@ const samplePresetPhotos = [
   },
 ];
 
-const neighborhoodPresets = [
-  { area: 'Indiranagar', address: '100ft Road, Near Metro Station', lat: 12.9784, lng: 77.6408 },
-  { area: 'Koramangala', address: '80ft Road, 4th Block', lat: 12.9352, lng: 77.6245 },
-  { area: 'HSR Layout', address: '27th Main, Sector 2', lat: 12.9121, lng: 77.6446 },
-  { area: 'Whitefield', address: 'Hope Farm Circle, ITPL Main Rd', lat: 12.9845, lng: 77.7512 },
-  { area: 'Central Business District', address: 'MG Road, Trinity Circle', lat: 12.9729, lng: 77.6186 },
-  { area: 'Malleshwaram', address: '8th Cross, Margosa Road', lat: 13.0068, lng: 77.5713 },
-  { area: 'Jayanagar', address: '4th Block Complex, 11th Main', lat: 12.9299, lng: 77.5824 },
-];
-
 export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({
-  isOpen,
   onClose,
   onReportCreated,
   currentLang,
@@ -103,8 +93,8 @@ export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({
 
   const [step, setStep] = useState<number>(1);
   const [category, setCategory] = useState<ProblemCategory>('road');
-  const [photoUrl, setPhotoUrl] = useState<string>(samplePresetPhotos[0].url);
-  const [customPhotoSelected, setCustomPhotoSelected] = useState<boolean>(false);
+  const [priority, setPriority] = useState<ProblemPriority>();
+  const [photoUrl, setPhotoUrl] = useState<string>('');
   const [title, setTitle] = useState<string>('');
   const [description, setDescription] = useState<string>('');
   const [area, setArea] = useState<string>('Indiranagar');
@@ -129,28 +119,20 @@ export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({
   const [submittedReport, setSubmittedReport] = useState<Report | null>(null);
   const [copiedTicket, setCopiedTicket] = useState<boolean>(false);
 
-  if (!isOpen) return null;
-
   // Handle Photo selection from presets
   const handleSelectPreset = (preset: typeof samplePresetPhotos[0]) => {
     setPhotoUrl(preset.url);
     setCategory(preset.category as ProblemCategory);
     if (!title) setTitle(preset.title);
-    setCustomPhotoSelected(true);
   };
 
-  // Handle File Upload simulation
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target?.result) {
-          setPhotoUrl(event.target.result as string);
-          setCustomPhotoSelected(true);
-        }
-      };
-      reader.readAsDataURL(file);
+    if (!file) return;
+    try {
+      setPhotoUrl(await readPhoto(file));
+    } catch (err: any) {
+      alert(err.message);
     }
   };
 
@@ -158,23 +140,24 @@ export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({
   const handleRunAiTriage = async () => {
     setIsAnalyzing(true);
     try {
-      const result = await api.analyzePhoto({
-        description: description || title || 'Civic defect reported in ' + area,
+      const result = await api.triage({
+        description: `${title} ${description}`.trim(),
         category,
-        locationArea: area,
+        photoUrl: photoUrl.startsWith('data:') ? photoUrl : undefined,
       });
       setAiTriageResult(result);
-      if (result.category) setCategory(result.category);
+      setCategory(result.category);
+      setPriority(result.suggestedPriority);
       if (!title && result.cleanSummary) setTitle(result.cleanSummary);
-    } catch (err) {
-      console.warn('AI Triage error:', err);
+    } catch (err: any) {
+      alert(err.message);
     } finally {
       setIsAnalyzing(false);
     }
   };
 
   // Handle Neighborhood Preset selection
-  const handleSelectNeighborhood = (preset: typeof neighborhoodPresets[0]) => {
+  const handleSelectNeighborhood = (preset: typeof NEIGHBOURHOODS[0]) => {
     setArea(preset.area);
     setAddress(preset.address);
     setLat(preset.lat);
@@ -186,12 +169,11 @@ export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({
     setIsCheckingDuplicates(true);
     try {
       const found = await api.checkDuplicates({
-        title: title || 'Civic Issue',
+        title,
         description,
         category,
         lat,
         lng,
-        area,
       });
       setDuplicates(found);
     } catch (err) {
@@ -204,16 +186,17 @@ export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({
 
   // Submit Final Report
   const handleSubmit = async () => {
-    if (!title.trim() && !description.trim()) {
-      alert('Please provide a short title or description of the problem.');
+    if (!title.trim() || !description.trim()) {
+      alert('Please add a title and a short description of the problem.');
       return;
     }
     setIsSubmitting(true);
     try {
       const newReport = await api.createReport({
-        title: title.trim() || `${category.toUpperCase()} Issue near ${address}`,
-        description: description.trim() || 'Civic report logged by citizen.',
+        title: title.trim(),
+        description: description.trim(),
         category,
+        priority,
         location: {
           address,
           landmark,
@@ -221,11 +204,10 @@ export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({
           lat,
           lng,
         },
-        photoUrl,
+        photoUrl: photoUrl || undefined,
         citizenName: anonymous ? undefined : citizenName,
         citizenPhone: anonymous ? undefined : citizenPhone,
         anonymous,
-        aiTriageData: aiTriageResult,
       });
       setSubmittedReport(newReport);
       onReportCreated(newReport);
@@ -331,13 +313,13 @@ export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({
             <div className="space-y-4">
               <div>
                 <h3 className="text-sm font-semibold text-slate-800">2. Add a photo of the problem</h3>
-                <p className="text-xs text-slate-500 mt-0.5">Upload your own photo or choose a sample civic scenario for testing.</p>
+                <p className="text-xs text-slate-500 mt-0.5">Optional. Or pick a sample to try the app.</p>
               </div>
 
               {/* Photo Preview & Upload Box */}
               <div className="border border-slate-200 rounded-xl overflow-hidden bg-slate-50">
                 <div className="h-44 sm:h-48 w-full relative bg-slate-900">
-                  <img
+                  <Photo
                     src={photoUrl}
                     alt="Problem preview"
                     className="w-full h-full object-cover"
@@ -389,13 +371,13 @@ export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({
                     </div>
                     <div>
                       <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                        Smart AI Triage Engine
+                        Suggest category and priority
                         <span className="text-[10px] bg-sky-100 text-sky-700 px-1.5 py-0.2 rounded font-semibold">
-                          Gemini 3.7 Flash
+                          Optional
                         </span>
                       </h4>
                       <p className="text-[11px] text-slate-600 mt-0.5">
-                        Automatically suggests department, priority level, and urgency reasoning.
+                        Looks at your text, and at your photo when AI is on. Staff can change the result.
                       </p>
                     </div>
                   </div>
@@ -434,7 +416,7 @@ export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({
                       }`}>
                         {aiTriageResult.suggestedPriority.toUpperCase()}
                       </span>
-                      <span className="text-slate-500 text-[11px]">({aiTriageResult.confidenceScore}% confidence)</span>
+                      <span className="text-slate-500 text-[11px]">({aiTriageResult.source === 'ai' ? 'from AI' : 'from simple rules'})</span>
                     </div>
                     <p className="text-[11px] text-slate-700">
                       <span className="font-semibold text-slate-900">Urgency Assessment: </span>
@@ -478,7 +460,7 @@ export const ReportProblemModal: React.FC<ReportProblemModalProps> = ({
                   Quick Select Area (Bangalore Municipal Zones):
                 </label>
                 <div className="flex flex-wrap gap-1.5">
-                  {neighborhoodPresets.map((preset, idx) => (
+                  {NEIGHBOURHOODS.map((preset, idx) => (
                     <button
                       key={idx}
                       type="button"

@@ -29,14 +29,14 @@ export const DuplicateMergeModal: React.FC<DuplicateMergeModalProps> = ({
   onMerged,
 }) => {
   const [selectedDuplicateId, setSelectedDuplicateId] = useState<string>('');
-  const [reason, setReason] = useState<string>('Geographic proximity and identical defect symptom corroborated by citizens.');
+  const [reason, setReason] = useState<string>('Same problem at the same place.');
   const [isMerging, setIsMerging] = useState<boolean>(false);
 
   if (!isOpen) return null;
 
   // Find candidate duplicate reports (same category or nearby area)
   const candidateDuplicates = allReports.filter(
-    (r) => r.id !== primaryReport.id && (r.category === primaryReport.category || r.location.area === primaryReport.location.area)
+    (r) => r.id !== primaryReport.id && r.status !== 'resolved' && (r.category === primaryReport.category || r.location.area === primaryReport.location.area)
   );
 
   const handleMerge = async () => {
@@ -68,7 +68,7 @@ export const DuplicateMergeModal: React.FC<DuplicateMergeModalProps> = ({
               <GitMerge className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base font-bold">AI Duplicate Complaint Consolidation</h2>
+              <h2 className="text-base font-bold">Merge Duplicate Reports</h2>
               <p className="text-xs text-indigo-300">Merge multiple citizen complaints into single master work order</p>
             </div>
           </div>

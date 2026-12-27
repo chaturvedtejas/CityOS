@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Search,
   CheckCircle2,
@@ -23,12 +23,14 @@ import {
   Loader2,
 } from 'lucide-react';
 import { Report, ProblemCategory, ProblemStatus } from '../../types';
-import { api } from '../../services/api';
+import { Photo } from '../Photo';
+import { api, hasVoted } from '../../services/api';
 import { SupportedLanguage, translations } from '../../i18n';
 
 interface TrackReportViewProps {
   initialTicketId?: string;
   onOpenReportModal: () => void;
+  onUpvoted: (id: string, upvotes: number) => void;
   currentLang: SupportedLanguage;
 }
 
@@ -55,6 +57,7 @@ const categoryIcons: Record<ProblemCategory, React.ElementType> = {
 export const TrackReportView: React.FC<TrackReportViewProps> = ({
   initialTicketId = '',
   onOpenReportModal,
+  onUpvoted,
   currentLang,
 }) => {
   const t = translations[currentLang] || translations.en;
@@ -76,7 +79,7 @@ export const TrackReportView: React.FC<TrackReportViewProps> = ({
     try {
       const report = await api.getReportById(query.trim());
       setActiveReport(report);
-      setUserUpvoted(false);
+      setUserUpvoted(hasVoted(report.id));
       setFeedbackGiven(false);
     } catch (err: any) {
       setActiveReport(null);
@@ -86,6 +89,11 @@ export const TrackReportView: React.FC<TrackReportViewProps> = ({
     }
   };
 
+  // Show the chosen ticket right away
+  useEffect(() => {
+    handleSearch(initialTicketId);
+  }, []);
+
   // Upvote
   const handleUpvote = async () => {
     if (!activeReport || userUpvoted) return;
@@ -93,8 +101,9 @@ export const TrackReportView: React.FC<TrackReportViewProps> = ({
       const res = await api.upvoteReport(activeReport.id);
       setActiveReport({ ...activeReport, upvotes: res.upvotes });
       setUserUpvoted(true);
-    } catch (err) {
-      console.warn('Upvote error:', err);
+      onUpvoted(activeReport.id, res.upvotes);
+    } catch (err: any) {
+      alert(err.message);
     }
   };
 
@@ -293,7 +302,7 @@ export const TrackReportView: React.FC<TrackReportViewProps> = ({
                     <span className="text-slate-400">At Reporting</span>
                   </div>
                   <div className="h-40 bg-slate-900">
-                    <img
+                    <Photo
                       src={activeReport.photoUrl}
                       alt="Citizen report"
                       className="w-full h-full object-cover"
@@ -306,12 +315,12 @@ export const TrackReportView: React.FC<TrackReportViewProps> = ({
                   <div className="bg-slate-100 px-3 py-1.5 text-[11px] font-bold text-slate-700 flex items-center justify-between border-b border-slate-200">
                     <span>2. Resolution Proof</span>
                     <span className={activeReport.proofOfWorkPhotoUrl ? 'text-emerald-600 font-bold' : 'text-slate-400'}>
-                      {activeReport.proofOfWorkPhotoUrl ? 'Verified ✓' : 'Pending'}
+                      {activeReport.proofOfWorkPhotoUrl ? 'Added ✓' : 'Pending'}
                     </span>
                   </div>
                   <div className="h-40 bg-slate-900 flex items-center justify-center text-center p-4">
                     {activeReport.proofOfWorkPhotoUrl ? (
-                      <img
+                      <Photo
                         src={activeReport.proofOfWorkPhotoUrl}
                         alt="Resolution proof"
                         className="w-full h-full object-cover"
